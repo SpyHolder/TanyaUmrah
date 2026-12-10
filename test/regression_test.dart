@@ -63,6 +63,34 @@ void main() {
     ApiService.onUnauthorized = null;
   });
 
+  test('New student academic fields stay null until set by admin', () {
+    final s = student();
+    expect(s.fakultas, isNull);
+    expect(s.prodi, isNull);
+    expect(s.semester, isNull);
+    expect(s.totalSks, isNull);
+    expect(s.ipk, isNull);
+    expect(s.status, isNull);
+    expect(s.hasAcademicData, isFalse);
+    expect(s.graduationProgress, 0.0);
+
+    final filled = Student.fromJson({
+      'nim': '2401020163',
+      'nama': 'Mahasiswa',
+      'email': '2401020163@student.umrah.ac.id',
+      'fakultas': 'FTTK',
+      'prodi': 'Teknik Informatika',
+      'semester': 5,
+      'total_sks': 95,
+      'ipk': 3.45,
+      'status': 'aktif',
+    });
+    expect(filled.hasAcademicData, isTrue);
+    expect(filled.semester, 5);
+    expect(filled.totalSks, 95);
+    expect(filled.ipk, 3.45);
+  });
+
   test('Only full numeric student email is accepted', () {
     expect(AppConfig.isStudentEmail('2401020163@student.umrah.ac.id'), isTrue);
     for (final email in [

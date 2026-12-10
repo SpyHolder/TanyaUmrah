@@ -78,7 +78,9 @@ class AcademicStatCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 1),
                           Text(
-                            '${student.nim} • ${student.prodi}',
+                            student.prodi != null
+                                ? '${student.nim} • ${student.prodi}'
+                                : student.nim,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -101,7 +103,7 @@ class AcademicStatCard extends StatelessWidget {
                   border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
                 ),
                 child: Text(
-                  'Sem. ${student.semester}',
+                  student.semester != null ? 'Sem. ${student.semester}' : 'Sem. -',
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -142,7 +144,7 @@ class AcademicStatCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                '${student.totalSks} / 144 SKS',
+                student.totalSks != null ? '${student.totalSks} / 144 SKS' : '- / 144 SKS',
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -173,11 +175,20 @@ class AcademicStatCard extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildMiniStat('IPK Kumulatif', student.ipk.toStringAsFixed(2)),
+                _buildMiniStat(
+                  'IPK Kumulatif',
+                  student.ipk != null ? student.ipk!.toStringAsFixed(2) : '-',
+                ),
                 Container(height: 22, width: 1, color: Colors.white.withValues(alpha: 0.2)),
-                _buildMiniStat('SKS Selesai', '${student.totalSks} SKS'),
+                _buildMiniStat(
+                  'SKS Selesai',
+                  student.totalSks != null ? '${student.totalSks} SKS' : '-',
+                ),
                 Container(height: 22, width: 1, color: Colors.white.withValues(alpha: 0.2)),
-                _buildMiniStat('Status', student.status.toUpperCase()),
+                _buildMiniStat(
+                  'Status',
+                  student.status != null ? student.status!.toUpperCase() : '-',
+                ),
               ],
             ),
           ),

@@ -11,171 +11,19 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  Future<void> _editAcademicData() async {
-    final auth = Provider.of<AuthProvider>(context, listen: false);
-    final student = auth.currentStudent;
-    if (student == null) return;
-
-    final semesterCtrl = TextEditingController(
-      text: student.semester.toString(),
-    );
-    final sksCtrl = TextEditingController(text: student.totalSks.toString());
-    final ipkCtrl = TextEditingController(text: student.ipk.toString());
-
-    final formKey = GlobalKey<FormState>();
-    final route = DialogRoute<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppConstants.softBlue,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.edit_note_rounded,
-                color: AppConstants.primaryBlue,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Text(
-                'Edit Data Akademik',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
+  Future<void> _refreshProfile(BuildContext context, AuthProvider auth) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final success = await auth.refreshProfile();
+    if (!context.mounted) return;
+    if (!success && auth.errorMessage != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          content: Text(auth.errorMessage!),
         ),
-        content: Form(
-          key: formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppConstants.surfaceLight,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppConstants.borderLight),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(
-                        Icons.info_outline_rounded,
-                        size: 18,
-                        color: AppConstants.primaryBlue,
-                      ),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Data ini digunakan AI untuk menganalisis kelayakan KRS, magang, cuti, atau skripsi secara tepat.',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppConstants.textSecondary,
-                            height: 1.4,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: semesterCtrl,
-                  keyboardType: TextInputType.number,
-                  validator: (value) {
-                    final n = int.tryParse(value ?? '');
-                    return n == null || n < 1 || n > 30
-                        ? 'Semester harus antara 1 sampai 30.'
-                        : null;
-                  },
-                  decoration: const InputDecoration(
-                    labelText: 'Semester Aktif',
-                    prefixIcon: Icon(Icons.timeline_rounded, size: 20),
-                    isDense: true,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: sksCtrl,
-                  keyboardType: TextInputType.number,
-                  validator: (value) {
-                    final n = int.tryParse(value ?? '');
-                    return n == null || n < 0 || n > 300
-                        ? 'SKS harus antara 0 sampai 300.'
-                        : null;
-                  },
-                  decoration: const InputDecoration(
-                    labelText: 'Total SKS Lulus',
-                    prefixIcon: Icon(Icons.school_rounded, size: 20),
-                    isDense: true,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: ipkCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  validator: (value) {
-                    final n = double.tryParse((value ?? '').replaceAll(',', '.'));
-                    return n == null || !n.isFinite || n < 0 || n > 4
-                        ? 'IPK harus antara 0.00 sampai 4.00.'
-                        : null;
-                  },
-                  decoration: const InputDecoration(
-                    labelText: 'IPK Kumulatif (contoh: 3.75)',
-                    prefixIcon: Icon(Icons.grade_rounded, size: 20),
-                    isDense: true,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          FilledButton.icon(
-            icon: const Icon(Icons.check_rounded, size: 18),
-            label: const Text('Simpan'),
-            onPressed: () async {
-              if (auth.isLoading || !formKey.currentState!.validate()) return;
-              final messenger = ScaffoldMessenger.of(context);
-              final success = await auth.updateProfile(
-                semester: int.parse(semesterCtrl.text),
-                totalSks: int.parse(sksCtrl.text),
-                ipk: double.parse(ipkCtrl.text.replaceAll(',', '.')),
-              );
-              if (!ctx.mounted) return;
-              if (success) Navigator.pop(ctx);
-              messenger.showSnackBar(
-                SnackBar(
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  content: Text(
-                    success
-                        ? 'Data akademik berhasil diperbarui!'
-                        : auth.errorMessage ?? 'Gagal memperbarui data akademik.',
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-    await Navigator.of(context).push(route);
-    await route.completed;
-    semesterCtrl.dispose();
-    sksCtrl.dispose();
-    ipkCtrl.dispose();
+      );
+    }
   }
 
   Future<void> _confirmLogout(BuildContext context, AuthProvider auth) async {
@@ -230,10 +78,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
           'Profil Akademik',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Muat ulang data dari server',
+            onPressed: auth.isLoading ? null : () => _refreshProfile(context, auth),
+          ),
+        ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Column(
+      body: RefreshIndicator(
+        onRefresh: () => _refreshProfile(context, auth),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Column(
           children: [
             // Digital Student ID Card (KTM Digital)
             Container(
@@ -377,27 +235,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                           decoration: BoxDecoration(
-                            color: AppConstants.stateSuccess.withValues(alpha: 0.1),
+                            color: (student?.status != null
+                                    ? AppConstants.stateSuccess
+                                    : AppConstants.textMuted)
+                                .withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: AppConstants.stateSuccess.withValues(alpha: 0.3),
+                              color: (student?.status != null
+                                      ? AppConstants.stateSuccess
+                                      : AppConstants.textMuted)
+                                  .withValues(alpha: 0.3),
                             ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
-                                Icons.check_circle_rounded,
+                              Icon(
+                                student?.status != null
+                                    ? Icons.check_circle_rounded
+                                    : Icons.hourglass_empty_rounded,
                                 size: 12,
-                                color: AppConstants.stateSuccess,
+                                color: student?.status != null
+                                    ? AppConstants.stateSuccess
+                                    : AppConstants.textMuted,
                               ),
                               const SizedBox(width: 4),
                               Text(
-                                (student?.status ?? 'Aktif').toUpperCase(),
-                                style: const TextStyle(
+                                student?.status != null
+                                    ? student!.status!.toUpperCase()
+                                    : 'BELUM DIISI ADMIN',
+                                style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
-                                  color: AppConstants.stateSuccess,
+                                  color: student?.status != null
+                                      ? AppConstants.stateSuccess
+                                      : AppConstants.textMuted,
                                   letterSpacing: 0.5,
                                 ),
                               ),
@@ -417,8 +289,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             Container(height: 28, width: 1, color: AppConstants.borderLight),
                             _buildInfoColumn(
                               'Semester',
-                              'Sem. ${student?.semester ?? 1}',
+                              student?.semester != null
+                                  ? 'Sem. ${student!.semester}'
+                                  : '-',
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            _buildInfoColumn('Fakultas', student?.fakultas ?? '-'),
                           ],
                         ),
                         const SizedBox(height: 14),
@@ -433,18 +313,97 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             children: [
                               _buildMetricTile(
                                 label: 'Total SKS Lulus',
-                                value: '${student?.totalSks ?? 0} SKS',
+                                value: student?.totalSks != null
+                                    ? '${student!.totalSks} SKS'
+                                    : '-',
                                 icon: Icons.school_rounded,
                                 color: AppConstants.primaryBlue,
                               ),
                               Container(height: 30, width: 1, color: AppConstants.borderLight),
                               _buildMetricTile(
                                 label: 'IPK Kumulatif',
-                                value: student?.ipk.toStringAsFixed(2) ?? '0.00',
+                                value: student?.ipk != null
+                                    ? student!.ipk!.toStringAsFixed(2)
+                                    : '-',
                                 icon: Icons.grade_rounded,
                                 color: (student?.ipk ?? 0) >= 3.5
                                     ? AppConstants.stateSuccess
                                     : AppConstants.primaryNavy,
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (student?.mkLulus.isNotEmpty == true) ...[
+                          const SizedBox(height: 14),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'Mata Kuliah Lulus (${student!.mkLulus.length})',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppConstants.textMuted,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: student.mkLulus
+                                  .map(
+                                    (mk) => Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppConstants.softBlue,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        mk,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppConstants.primaryNavy,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 14),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppConstants.surfaceLight,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: AppConstants.borderLight),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.lock_outline_rounded,
+                                size: 15,
+                                color: AppConstants.textMuted,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  student?.hasAcademicData == true
+                                      ? 'Data akademik dikelola oleh admin dan hanya dapat dilihat.'
+                                      : 'Data akademik belum diisi. Silakan hubungi admin untuk melengkapi data Anda.',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppConstants.textSecondary,
+                                  ),
+                                ),
                               ),
                             ],
                           ),
@@ -473,39 +432,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               child: Column(
                 children: [
-                  ListTile(
-                    leading: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: AppConstants.softBlue,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.edit_note_rounded,
-                        color: AppConstants.primaryBlue,
-                        size: 20,
-                      ),
-                    ),
-                    title: const Text(
-                      'Perbarui Data Akademik (SKS/IPK)',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppConstants.textDark,
-                      ),
-                    ),
-                    subtitle: const Text(
-                      'Perbarui SKS & IPK terbaru untuk evaluasi AI',
-                      style: TextStyle(fontSize: 11, color: AppConstants.textMuted),
-                    ),
-                    trailing: const Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: AppConstants.textMuted,
-                    ),
-                    onTap: auth.isLoading ? null : _editAcademicData,
-                  ),
-                  const Divider(height: 1, indent: 56, color: AppConstants.borderLight),
                   ListTile(
                     leading: Container(
                       padding: const EdgeInsets.all(8),
@@ -590,6 +516,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

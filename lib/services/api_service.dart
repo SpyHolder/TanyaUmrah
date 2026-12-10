@@ -92,12 +92,9 @@ class ApiService {
     return Student.fromJson(data['profile']);
   }
 
-  static Future<Student> updateProfile(
-    String nim,
-    Map<String, dynamic> payload,
-  ) async {
-    final data = await _request('PUT', '/user/profile/$nim', body: payload);
-    return Student.fromJson(data['profile']);
+  static Future<Student> getProfile(String nim) async {
+    final data = await _request('GET', '/user/profile/$nim');
+    return Student.fromJson(data);
   }
 
   static Stream<Map<String, dynamic>> streamChatQuery({

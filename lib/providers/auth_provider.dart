@@ -93,13 +93,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> updateProfile({
-    String? prodi,
-    String? fakultas,
-    int? semester,
-    int? totalSks,
-    double? ipk,
-  }) async {
+  Future<bool> refreshProfile() async {
     final student = _currentStudent;
     if (student == null || _isLoading) return false;
     final epoch = _epoch;
@@ -107,16 +101,10 @@ class AuthProvider extends ChangeNotifier {
     _errorMessage = null;
     _notify();
     try {
-      final updated = await ApiService.updateProfile(student.nim, {
-        'prodi': ?prodi,
-        'fakultas': ?fakultas,
-        'semester': ?semester,
-        'total_sks': ?totalSks,
-        'ipk': ?ipk,
-      });
+      final latest = await ApiService.getProfile(student.nim);
       if (epoch != _epoch || _disposed) return false;
-      _currentStudent = updated;
-      await StorageService.saveStudent(updated);
+      _currentStudent = latest;
+      await StorageService.saveStudent(latest);
       return true;
     } catch (e) {
       if (epoch == _epoch) _errorMessage = _message(e);
