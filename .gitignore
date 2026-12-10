@@ -44,6 +44,9 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Local signing credentials
+key.properties
+
 # Backend credentials must never be bundled with Flutter.
 **/service-account*.json
 **/*firebase-adminsdk*.json
