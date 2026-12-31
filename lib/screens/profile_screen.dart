@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/constants.dart';
 import '../providers/auth_provider.dart';
+import 'feedback_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -432,6 +433,48 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               child: Column(
                 children: [
+                  ListTile(
+                    leading: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppConstants.softBlue,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.feedback_outlined,
+                        color: AppConstants.primaryBlue,
+                        size: 20,
+                      ),
+                    ),
+                    title: const Text(
+                      'Feedback Aplikasi',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppConstants.textDark,
+                      ),
+                    ),
+                    subtitle: const Text(
+                      'Kirim saran, penilaian jawaban AI, atau laporan bug',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppConstants.textMuted,
+                      ),
+                    ),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: AppConstants.textMuted,
+                    ),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const FeedbackScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  const Divider(height: 1, color: AppConstants.borderLight),
                   ListTile(
                     leading: Container(
                       padding: const EdgeInsets.all(8),
