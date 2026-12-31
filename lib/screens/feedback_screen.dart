@@ -23,18 +23,35 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   late final FeedbackRepository _repository;
   List<FeedbackEntry> _entries = const [];
   FeedbackCategory _selectedCategory = FeedbackCategory.jawabanAi;
+  FeedbackCategory? _filterCategory;
   int _rating = 0;
 
   bool _isLoadingHistory = true;
   bool _isSubmitting = false;
+  bool _isClearing = false;
+  String? _deletingId;
   bool _showRatingError = false;
   String? _loadError;
   String? _submitError;
 
+  List<FeedbackEntry> get _filteredEntries {
+    if (_filterCategory == null) return _entries;
+    return _entries
+        .where((entry) => entry.category == _filterCategory)
+        .toList();
+  }
+
+  double get _averageRating {
+    if (_entries.isEmpty) return 0;
+    final total = _entries.fold<int>(0, (sum, item) => sum + item.rating);
+    return total / _entries.length;
+  }
+
   @override
   void initState() {
     super.initState();
-    _repository = widget.repository ?? LocalFeedbackService.instance;
+    _repository =
+        widget.repository ?? SharedPreferencesFeedbackService.instance;
     _loadHistory();
   }
 
@@ -98,12 +115,20 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       _messageController.clear();
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Terima kasih, feedback berhasil dikirim.')),
+        const SnackBar(
+          content: Text('Terima kasih, feedback berhasil dikirim.'),
+        ),
       );
     } on ArgumentError catch (e) {
       if (!mounted) return;
       setState(() {
         _submitError = e.message?.toString() ?? 'Input tidak valid.';
+        _isSubmitting = false;
+      });
+    } on StateError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _submitError = e.message;
         _isSubmitting = false;
       });
     } catch (_) {
@@ -115,12 +140,196 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     }
   }
 
+  Future<void> _confirmDelete(FeedbackEntry entry) async {
+    final colorScheme = Theme.of(context).colorScheme;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Feedback?'),
+        content: const Text(
+          'Feedback ini akan dihapus permanen dari penyimpanan perangkat.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const Key('confirm_delete_button'),
+            style: FilledButton.styleFrom(backgroundColor: colorScheme.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deletingId = entry.id);
+    try {
+      await _repository.deleteFeedback(entry.id);
+      if (!mounted) return;
+      setState(() {
+        _entries = _entries.where((item) => item.id != entry.id).toList();
+        _deletingId = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Feedback berhasil dihapus.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _deletingId = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal menghapus feedback. Coba lagi.')),
+      );
+    }
+  }
+
+  Future<void> _confirmClearAll() async {
+    final colorScheme = Theme.of(context).colorScheme;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Semua Riwayat?'),
+        content: const Text(
+          'Semua feedback yang tersimpan di perangkat ini akan dihapus permanen.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const Key('confirm_clear_all_button'),
+            style: FilledButton.styleFrom(backgroundColor: colorScheme.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus Semua'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isClearing = true);
+    try {
+      await _repository.clearAllFeedbacks();
+      if (!mounted) return;
+      setState(() {
+        _entries = const [];
+        _filterCategory = null;
+        _isClearing = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Semua riwayat feedback berhasil dihapus.'),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isClearing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gagal menghapus riwayat feedback. Coba lagi.'),
+        ),
+      );
+    }
+  }
+
   String _formatDateTime(DateTime dt) {
     final day = dt.day.toString().padLeft(2, '0');
     final month = dt.month.toString().padLeft(2, '0');
     final hour = dt.hour.toString().padLeft(2, '0');
     final minute = dt.minute.toString().padLeft(2, '0');
     return '$day/$month/${dt.year} $hour:$minute';
+  }
+
+  Widget _buildSummaryCard(ColorScheme colorScheme, TextTheme textTheme) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Total Tersimpan',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.outline,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${_entries.length}',
+                    style: textTheme.titleLarge?.copyWith(
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              height: 36,
+              width: 1,
+              color: colorScheme.outlineVariant,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Rata-rata Rating',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.outline,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${_averageRating.toStringAsFixed(1)} / 5',
+                    style: textTheme.titleLarge?.copyWith(
+                      color: Colors.amber.shade800,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterChips() {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        ChoiceChip(
+          key: const Key('filter_chip_all'),
+          label: const Text('Semua'),
+          selected: _filterCategory == null,
+          onSelected: (_) {
+            setState(() => _filterCategory = null);
+          },
+        ),
+        ...FeedbackCategory.values.map((category) {
+          return ChoiceChip(
+            key: Key('filter_chip_${category.name}'),
+            label: Text(category.label),
+            selected: _filterCategory == category,
+            onSelected: (_) {
+              setState(() => _filterCategory = category);
+            },
+          );
+        }),
+      ],
+    );
   }
 
   Widget _buildHistorySection(ColorScheme colorScheme, TextTheme textTheme) {
@@ -155,7 +364,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Text(
-            'Belum ada feedback yang dikirim pada sesi ini.',
+            'Belum ada feedback yang tersimpan di perangkat ini.',
             style: textTheme.bodyMedium?.copyWith(color: colorScheme.outline),
             textAlign: TextAlign.center,
           ),
@@ -163,38 +372,84 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       );
     }
 
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: _entries.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 8),
-      itemBuilder: (context, index) {
-        final item = _entries[index];
-        return Card(
-          child: ListTile(
-            leading: CircleAvatar(
-              backgroundColor: colorScheme.primary,
-              foregroundColor: colorScheme.onPrimary,
-              child: Text('${item.rating}'),
+    final visibleEntries = _filteredEntries;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildSummaryCard(colorScheme, textTheme),
+        const SizedBox(height: 12),
+        _buildFilterChips(),
+        const SizedBox(height: 12),
+        if (visibleEntries.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'Tidak ada feedback pada kategori ${_filterCategory!.label}.',
+                style:
+                    textTheme.bodyMedium?.copyWith(color: colorScheme.outline),
+                textAlign: TextAlign.center,
+              ),
             ),
-            title: Text(item.category.label),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 4),
-                Text(item.message),
-                const SizedBox(height: 4),
-                Text(
-                  _formatDateTime(item.createdAt),
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.outline,
+          )
+        else
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: visibleEntries.length,
+            separatorBuilder: (context, index) => const SizedBox(height: 8),
+            itemBuilder: (context, index) {
+              final item = visibleEntries[index];
+              final isDeleting = _deletingId == item.id;
+              return Card(
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: colorScheme.primary,
+                    foregroundColor: colorScheme.onPrimary,
+                    child: Text('${item.rating}'),
+                  ),
+                  title: Text(item.category.label),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 4),
+                      Text(item.message),
+                      const SizedBox(height: 4),
+                      Text(
+                        _formatDateTime(item.createdAt),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.outline,
+                        ),
+                      ),
+                    ],
+                  ),
+                  trailing: Semantics(
+                    button: true,
+                    label: 'Hapus feedback ${item.category.label}',
+                    child: IconButton(
+                      key: Key('delete_feedback_${item.id}'),
+                      tooltip: 'Hapus feedback',
+                      onPressed: isDeleting || _isClearing
+                          ? null
+                          : () => _confirmDelete(item),
+                      icon: isDeleting
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(
+                              Icons.delete_outline_rounded,
+                              color: colorScheme.error,
+                            ),
+                    ),
                   ),
                 ),
-              ],
-            ),
+              );
+            },
           ),
-        );
-      },
+      ],
     );
   }
 
@@ -253,6 +508,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                           runSpacing: 8,
                           children: FeedbackCategory.values.map((category) {
                             return ChoiceChip(
+                              key: Key('category_chip_${category.name}'),
                               label: Text(category.label),
                               selected: _selectedCategory == category,
                               onSelected: (_) {
@@ -319,7 +575,32 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              Text('Riwayat Feedback Sesi Ini', style: textTheme.titleMedium),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Riwayat Feedback Tersimpan',
+                      style: textTheme.titleMedium,
+                    ),
+                  ),
+                  if (!_isLoadingHistory &&
+                      _loadError == null &&
+                      _entries.isNotEmpty)
+                    TextButton.icon(
+                      key: const Key('clear_all_feedback_button'),
+                      onPressed: _isClearing ? null : _confirmClearAll,
+                      icon: Icon(
+                        Icons.delete_sweep_outlined,
+                        size: 18,
+                        color: colorScheme.error,
+                      ),
+                      label: Text(
+                        'Hapus Semua',
+                        style: TextStyle(color: colorScheme.error),
+                      ),
+                    ),
+                ],
+              ),
               const SizedBox(height: 8),
               _buildHistorySection(colorScheme, textTheme),
             ],
