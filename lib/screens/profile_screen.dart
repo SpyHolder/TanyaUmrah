@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/constants.dart';
 import '../providers/auth_provider.dart';
+import 'academic_notes_screen.dart';
+import 'faq_screen.dart';
 import 'feedback_screen.dart';
+import 'gpa_calculator_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -431,7 +434,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ],
               ),
-              child: Column(
+              child: Material(
+                type: MaterialType.transparency,
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
                 children: [
                   ListTile(
                     leading: Container(
@@ -473,6 +480,51 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       );
                     },
+                  ),
+                  const Divider(height: 1, color: AppConstants.borderLight),
+                  ListTile(
+                    leading: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppConstants.primaryNavy.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.calculate_outlined, color: AppConstants.primaryNavy, size: 20),
+                    ),
+                    title: const Text('Kalkulator IPK', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                    subtitle: const Text('Simulasi IPS, IPK kumulatif & target', style: TextStyle(fontSize: 12)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GpaCalculatorScreen())),
+                  ),
+                  const Divider(height: 1, color: AppConstants.borderLight),
+                  ListTile(
+                    leading: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppConstants.primaryNavy.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.note_alt_outlined, color: AppConstants.primaryNavy, size: 20),
+                    ),
+                    title: const Text('Catatan Akademik', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                    subtitle: const Text('Catat tugas, kuliah, dan rencana KRS', style: TextStyle(fontSize: 12)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AcademicNotesScreen())),
+                  ),
+                  const Divider(height: 1, color: AppConstants.borderLight),
+                  ListTile(
+                    leading: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppConstants.primaryNavy.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.help_outline_rounded, color: AppConstants.primaryNavy, size: 20),
+                    ),
+                    title: const Text('Pusat Bantuan & FAQ', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                    subtitle: const Text('Panduan singkat penggunaan TanyaUmrah', style: TextStyle(fontSize: 12)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FaqScreen())),
                   ),
                   const Divider(height: 1, color: AppConstants.borderLight),
                   ListTile(
@@ -529,6 +581,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     },
                   ),
                 ],
+              )
               ),
             ),
             const SizedBox(height: 24),
