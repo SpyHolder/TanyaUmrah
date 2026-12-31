@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 enum FeedbackCategory {
   jawabanAi('Jawaban AI'),
   bug('Laporan Bug'),
@@ -49,5 +51,32 @@ class FeedbackEntry {
       createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ??
           DateTime.now(),
     );
+  }
+
+  static String encodeList(List<FeedbackEntry> entries) {
+    return jsonEncode(entries.map((entry) => entry.toJson()).toList());
+  }
+
+  static List<FeedbackEntry> decodeList(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      final entries = <FeedbackEntry>[];
+      for (final item in decoded) {
+        if (item is Map<String, dynamic>) {
+          final entry = FeedbackEntry.fromJson(item);
+          if (entry.id.isNotEmpty &&
+              entry.rating >= 1 &&
+              entry.rating <= 5 &&
+              entry.message.trim().isNotEmpty) {
+            entries.add(entry);
+          }
+        }
+      }
+      return entries;
+    } on FormatException {
+      return const [];
+    }
   }
 }
